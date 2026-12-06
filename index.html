@@ -4500,13 +4500,18 @@ async function fetchReceivables(){
   if(!state.connected || !state.recvReady) return;
   state.recvLoading = true; render();
   try{
-    const res = await fetch(`${state.supaUrl}/rest/v1/sales?select=id,created_at,total,buyer_name,receivable_remarks,sale_items(${saleItemCols()}),receivable_payments(id,amount,paid_on,remarks,created_at,voided,void_reason,voided_at,voided_by)&is_receivable=is.true${notVoidedQ()}&order=created_at.asc&limit=1000`, { headers: supaHeaders() });
+    const res = await fetch(`${state.supaUrl}/rest/v1/sales?select=id,created_at,total,buyer_name,receivable_remarks,sale_items(${saleItemCols()}),receivable_payments(id,amount,paid_on,remarks,created_at,voided,void_reason,voided_at,voided_by)&is_receivable=is.true${notVoidedQ()}&order=created_at.desc&limit=1000`, { headers: supaHeaders() });
     if(!res.ok) throw new Error('Failed to load utang');
     state.recvSales = await res.json();
   }catch(e){
     showToast('Could not load Utang: ' + e.message, true);
   }
   state.recvLoading = false; render();
+}
+
+// petsa (ms) ng pinakahuling utang ng isang customer group
+function recvLatestTime(g){
+  return g.sales.reduce((m, s) => Math.max(m, new Date(s.created_at).getTime() || 0), 0);
 }
 
 // customers with utang, grouped by name (same name = same customer)
@@ -4683,10 +4688,11 @@ function renderReceivables(){
   const totalBal = Math.round(all.reduce((t, g) => t + g.balance, 0) * 100) / 100;
   const openN = all.filter(g => g.balance > 0.004).length;
   const groups = (state.recvFilter === 'all' ? all.slice() : all.filter(g => g.balance > 0.004))
-    .sort((a, b) => (b.balance - a.balance) || a.name.localeCompare(b.name));
+    // pinakabagong utang ang una (ayon sa petsa ng pinakahuling utang ng customer)
+    .sort((a, b) => (recvLatestTime(b) - recvLatestTime(a)) || a.name.localeCompare(b.name));
   const canVoid = isAdmin() && state.voidCol;
   const cards = groups.map(g => {
-    const sales = g.sales.slice().sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+    const sales = g.sales.slice().sort((a, b) => new Date(b.created_at) - new Date(a.created_at));   // pinakabago muna
     const rows = sales.map(s => {
       const bal = recvBalance(s), paid = recvPaid(s);
       const pays = (s.receivable_payments || []).slice().sort((a, b) => new Date(a.created_at) - new Date(b.created_at)).map(p => `

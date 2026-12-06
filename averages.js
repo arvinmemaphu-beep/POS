@@ -575,8 +575,8 @@ async function exportReportsToExcel(){
       avgSafe(fetchAllRows('bank_accounts', 'select=*&is_active=eq.true&order=created_at.asc')),
       avgSafe(fetchAllRows('bank_account_history', 'select=*&order=created_at.asc')),
       avgSafe(fetchAllRows('ledger_entries', 'select=*&order=entry_date.asc,created_at.asc')),
-      avgSafe(fetchAllRows('sales', `select=id,created_at,total,buyer_name,is_receivable,sale_items(${saleItemCols()}),receivable_payments(amount,voided)&is_receivable=is.true${notVoidedQ()}&order=created_at.asc,id.asc`)),
-      avgSafe(fetchAllRows('receivable_payments', 'select=*,sales(buyer_name,created_at)&order=created_at.asc')),
+      avgSafe(fetchAllRows('sales', `select=id,created_at,total,buyer_name,is_receivable,sale_items(${saleItemCols()}),receivable_payments(amount,voided)&is_receivable=is.true${notVoidedQ()}&order=created_at.desc,id.desc`)),
+      avgSafe(fetchAllRows('receivable_payments', 'select=*,sales(buyer_name,created_at)&order=created_at.desc')),
       avgSafe(fetchAllRows('consignments', 'select=*,consignment_items(*)&order=created_at.asc'))
     ]);
 
